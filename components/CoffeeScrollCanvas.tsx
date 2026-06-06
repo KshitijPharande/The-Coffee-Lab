@@ -290,15 +290,15 @@ export default function CoffeeScrollCanvas() {
           className="absolute inset-0 w-full h-full pointer-events-none"
         />
 
-        {/* Heavy edge-blending gradient overlays — wide & aggressive to seamlessly dissolve image into black */}
-        {/* Top fade — tall gradient */}
-        <div className="absolute top-0 left-0 right-0 h-48 md:h-56 bg-gradient-to-b from-black via-black/70 to-transparent pointer-events-none z-10" />
-        {/* Bottom fade — tall gradient */}
-        <div className="absolute bottom-0 left-0 right-0 h-48 md:h-56 bg-gradient-to-t from-black via-black/70 to-transparent pointer-events-none z-10" />
-        {/* Left fade — wide gradient */}
-        <div className="absolute top-0 bottom-0 left-0 w-32 md:w-48 bg-gradient-to-r from-black via-black/50 to-transparent pointer-events-none z-10" />
-        {/* Right fade — wide gradient */}
-        <div className="absolute top-0 bottom-0 right-0 w-32 md:w-48 bg-gradient-to-l from-black via-black/50 to-transparent pointer-events-none z-10" />
+        {/* Heavy edge-blending gradient overlays — mobile uses percentage-based heights to fully cover edges */}
+        {/* Top fade */}
+        <div className="absolute top-0 left-0 right-0 h-[35%] md:h-56 bg-gradient-to-b from-black via-black/80 md:via-black/70 to-transparent pointer-events-none z-10" />
+        {/* Bottom fade */}
+        <div className="absolute bottom-0 left-0 right-0 h-[35%] md:h-56 bg-gradient-to-t from-black via-black/80 md:via-black/70 to-transparent pointer-events-none z-10" />
+        {/* Left fade */}
+        <div className="absolute top-0 bottom-0 left-0 w-24 md:w-48 bg-gradient-to-r from-black via-black/60 md:via-black/50 to-transparent pointer-events-none z-10" />
+        {/* Right fade */}
+        <div className="absolute top-0 bottom-0 right-0 w-24 md:w-48 bg-gradient-to-l from-black via-black/60 md:via-black/50 to-transparent pointer-events-none z-10" />
 
         {/* Text Beat overlays — positioned to avoid the cup at each scroll phase */}
         <div className="absolute inset-0 w-full h-full z-20">
