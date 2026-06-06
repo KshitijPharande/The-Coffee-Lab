@@ -102,7 +102,9 @@ export default function CoffeeScrollCanvas() {
     };
   }, []);
 
-  // Responsive canvas draw logic (fits image inside canvas via contain logic)
+  // Responsive canvas draw logic
+  // Desktop (landscape): pure CONTAIN — full image visible, no crop
+  // Mobile (portrait): boosted CONTAIN — scales up ~1.3x to fill more vertical space
   const drawFrame = (index: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -116,8 +118,9 @@ export default function CoffeeScrollCanvas() {
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
 
-    // Clear previous drawing state
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    // Clear to pure black (matches page background)
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
     const imgWidth = img.naturalWidth;
     const imgHeight = img.naturalHeight;
@@ -129,16 +132,34 @@ export default function CoffeeScrollCanvas() {
     let drawX = 0;
     let drawY = 0;
 
+    // CONTAIN logic: fit entire image inside canvas, center it
     if (imgRatio > canvasRatio) {
+      // Image is wider — fit to canvas width, letterbox top/bottom
       drawWidth = canvasWidth;
       drawHeight = canvasWidth / imgRatio;
       drawX = 0;
       drawY = (canvasHeight - drawHeight) / 2;
     } else {
+      // Image is taller — fit to canvas height, pillarbox left/right
       drawHeight = canvasHeight;
       drawWidth = canvasHeight * imgRatio;
       drawX = (canvasWidth - drawWidth) / 2;
       drawY = 0;
+    }
+
+    // Mobile portrait boost: scale up the image so it fills more of the
+    // vertical space. Only applies when canvas is portrait (mobile).
+    // 1.35x gives a nice balance — much bigger than contain, but less
+    // aggressive than full cover. Edge gradients hide the cropped edges.
+    const isPortrait = canvasHeight > canvasWidth;
+    if (isPortrait) {
+      const scale = 1.35;
+      const newW = drawWidth * scale;
+      const newH = drawHeight * scale;
+      drawX = (canvasWidth - newW) / 2;
+      drawY = (canvasHeight - newH) / 2;
+      drawWidth = newW;
+      drawHeight = newH;
     }
 
     ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
@@ -266,87 +287,98 @@ export default function CoffeeScrollCanvas() {
         {/* Canvas for sequence rendering */}
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+          className="absolute inset-0 w-full h-full pointer-events-none"
         />
 
-        {/* Backdrop radial glow overlay to smoothly fade canvas edges into dark background */}
-        <div className="absolute inset-0 bg-radial-gradient pointer-events-none radial-fade" />
+        {/* Heavy edge-blending gradient overlays — wide & aggressive to seamlessly dissolve image into black */}
+        {/* Top fade — tall gradient */}
+        <div className="absolute top-0 left-0 right-0 h-48 md:h-56 bg-gradient-to-b from-black via-black/70 to-transparent pointer-events-none z-10" />
+        {/* Bottom fade — tall gradient */}
+        <div className="absolute bottom-0 left-0 right-0 h-48 md:h-56 bg-gradient-to-t from-black via-black/70 to-transparent pointer-events-none z-10" />
+        {/* Left fade — wide gradient */}
+        <div className="absolute top-0 bottom-0 left-0 w-32 md:w-48 bg-gradient-to-r from-black via-black/50 to-transparent pointer-events-none z-10" />
+        {/* Right fade — wide gradient */}
+        <div className="absolute top-0 bottom-0 right-0 w-32 md:w-48 bg-gradient-to-l from-black via-black/50 to-transparent pointer-events-none z-10" />
 
-        {/* Text Beat overlays */}
-        <div className="absolute inset-0 w-full h-full max-w-7xl mx-auto px-6">
+        {/* Text Beat overlays — positioned to avoid the cup at each scroll phase */}
+        <div className="absolute inset-0 w-full h-full z-20">
           
-          {/* Beat A — 0–20% Scroll (Centered) */}
+          {/* Beat A — 0–20% Scroll (Left side) */}
           <motion.div
             style={{ opacity: beatA.opacity, y: beatA.y }}
-            className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none"
+            className="absolute top-8 left-4 md:top-auto md:inset-y-0 md:left-12 flex flex-col justify-start md:justify-center text-left max-w-[55%] md:max-w-[35%] pointer-events-none"
           >
-            <h2 className="text-5xl md:text-8xl lg:text-9xl font-extrabold tracking-tighter text-white/90 uppercase text-glow leading-none select-none">
+            <h2 className="text-3xl md:text-7xl lg:text-8xl font-extrabold tracking-tighter text-white uppercase leading-none select-none drop-shadow-[0_2px_20px_rgba(0,0,0,0.8)]">
               THE PERFECT POUR
             </h2>
-            <p className="mt-4 text-xs md:text-sm tracking-[0.3em] font-light text-white/55 uppercase select-none">
+            <p className="mt-3 md:mt-4 text-[10px] md:text-sm tracking-[0.3em] font-medium text-white/80 uppercase select-none drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)]">
               Precision crafted. Boldly contained.
             </p>
           </motion.div>
 
-          {/* Beat B — 25–45% Scroll (Left Aligned) */}
+          {/* Beat B — 25–45% Scroll (Far left — cup is center-right) */}
           <motion.div
             style={{ opacity: beatB.opacity, y: beatB.y }}
-            className="absolute inset-y-0 left-6 md:left-16 flex flex-col justify-center text-left p-4 max-w-xl md:max-w-2xl pointer-events-none"
+            className="absolute top-8 left-4 md:top-auto md:inset-y-0 md:left-12 flex flex-col justify-start md:justify-center text-left max-w-[50%] md:max-w-[30%] pointer-events-none"
           >
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white/90 uppercase text-glow leading-tight select-none">
+            <h2 className="text-2xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white uppercase leading-tight select-none drop-shadow-[0_2px_20px_rgba(0,0,0,0.8)]">
               UNCONTAINED<br />FLAVOR
             </h2>
-            <p className="mt-4 text-xs md:text-sm tracking-[0.2em] font-light text-white/55 uppercase select-none leading-relaxed">
+            <p className="mt-3 md:mt-4 text-[10px] md:text-sm tracking-[0.2em] font-medium text-white/80 uppercase select-none leading-relaxed drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)]">
               Rich espresso and creamy milk breaking boundaries.
             </p>
           </motion.div>
 
-          {/* Beat C — 50–70% Scroll (Right Aligned) */}
+          {/* Beat C — 50–70% Scroll (Right side — cup shifts left) */}
           <motion.div
             style={{ opacity: beatC.opacity, y: beatC.y }}
-            className="absolute inset-y-0 right-6 md:right-16 flex flex-col justify-center text-right p-4 max-w-xl md:max-w-2xl ml-auto pointer-events-none"
+            className="absolute top-8 right-4 md:top-auto md:inset-y-0 md:right-12 flex flex-col justify-start md:justify-center text-right max-w-[50%] md:max-w-[30%] ml-auto pointer-events-none"
           >
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white/90 uppercase text-glow leading-tight select-none">
+            <h2 className="text-2xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white uppercase leading-tight select-none drop-shadow-[0_2px_20px_rgba(0,0,0,0.8)]">
               ANTIGRAVITY<br />AESTHETICS
             </h2>
-            <p className="mt-4 text-xs md:text-sm tracking-[0.2em] font-light text-white/55 uppercase select-none leading-relaxed">
+            <p className="mt-3 md:mt-4 text-[10px] md:text-sm tracking-[0.2em] font-medium text-white/80 uppercase select-none leading-relaxed drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)]">
               Ingredients suspended in perfect equilibrium.
             </p>
           </motion.div>
 
-          {/* Beat D — 75–95% Scroll (Centered CTA) */}
+          {/* Beat D — 75–95% Scroll (Bottom with dark backdrop — cup is center) */}
           <motion.div
             style={{ opacity: beatD.opacity, y: beatD.y }}
-            className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none"
+            className="absolute inset-x-0 bottom-0 flex flex-col items-center justify-end text-center pb-12 md:pb-16 pointer-events-none"
           >
-            <h2 className="text-5xl md:text-8xl lg:text-9xl font-extrabold tracking-tighter text-white/90 uppercase text-glow leading-none select-none">
-              THE COFFEE LAB
-            </h2>
-            <p className="mt-4 text-xs md:text-sm tracking-[0.3em] font-light text-white/55 uppercase select-none mb-8">
-              Taste the science.
-            </p>
-            <motion.button
-              whileHover={{
-                scale: 1.05,
-                backgroundColor: "#ffffff",
-                color: "#000000",
-                boxShadow: "0 0 25px rgba(255, 255, 255, 0.4)",
-              }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => {
-                alert("Redirecting to Coffee Lab project details...");
-              }}
-              className="px-8 py-3.5 bg-transparent border border-white/20 hover:border-white text-white font-medium rounded-full uppercase tracking-widest text-xs transition-colors duration-300 pointer-events-auto"
-            >
-              Explore the Project
-            </motion.button>
+            {/* Dark gradient backdrop so text is readable over the cup */}
+            <div className="absolute inset-x-0 bottom-0 h-64 md:h-72 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none" />
+            <div className="relative z-10 flex flex-col items-center">
+              <h2 className="text-3xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white uppercase leading-none select-none drop-shadow-[0_2px_20px_rgba(0,0,0,0.8)]">
+                THE COFFEE LAB
+              </h2>
+              <p className="mt-3 md:mt-4 text-[10px] md:text-sm tracking-[0.3em] font-medium text-white/80 uppercase select-none mb-5 md:mb-6 drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)]">
+                Taste the science.
+              </p>
+              <motion.button
+                whileHover={{
+                  scale: 1.05,
+                  backgroundColor: "#ffffff",
+                  color: "#000000",
+                  boxShadow: "0 0 25px rgba(255, 255, 255, 0.4)",
+                }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  alert("Redirecting to Coffee Lab project details...");
+                }}
+                className="px-8 py-3.5 bg-transparent border border-white/20 hover:border-white text-white font-medium rounded-full uppercase tracking-widest text-xs transition-colors duration-300 pointer-events-auto w-fit"
+              >
+                Explore the Project
+              </motion.button>
+            </div>
           </motion.div>
         </div>
 
         {/* Scroll down to explore indicator */}
         <motion.div
           style={{ opacity: exploreOpacity, y: exploreY }}
-          className="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none"
+          className="absolute bottom-8 md:bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
         >
           <span className="text-[10px] tracking-[0.35em] text-white/40 uppercase font-medium animate-pulse">
             Scroll to Explore
